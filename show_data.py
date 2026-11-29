@@ -6,9 +6,10 @@ from configparser import ConfigParser
 from time import perf_counter
 from models.tracker import Track, Tracker
 from visualisation import draw_tracks
+from models.clip import CLIP
 
 
-video_name = "MOT17-13-FRCNN"
+video_name = "MOT17-02-FRCNN"
 DATA_PATH = Path(f"./data/MOT17/train/{video_name}")
 frames_path = DATA_PATH / "img1"
         
@@ -28,12 +29,19 @@ sequence = config["Sequence"]
 fps = sequence.getint("frameRate")
 
 tracker = Tracker(iou_thresh=0.3, max_missed=5)
+clip = CLIP(top_k=1)
+clip.set_query("a person wearing an orange sweater")
+
 labels = get_preds()
 start_time = perf_counter()
 for frame_idx in range(1, sequence.getint("seqLength") + 1):
     image = cv2.imread(frames_path / f"{frame_idx:06d}.jpg")
-    tracks = tracker.update(labels[frame_idx])
-    draw_tracks(image, tracks)
+    
+    preds = labels[frame_idx]
+    tracks = tracker.update(preds)
+    selected = clip.select_top_tracks(image, tracks, 1)
+   
+    draw_tracks(image, selected) 
     cv2.imshow(video_name, image)
     
     next_frame_time = start_time + frame_idx / fps
