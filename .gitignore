@@ -3,3 +3,4 @@ notes
 data/*
 !data/.gitkeep
 __pycache__
+*.egg-info
